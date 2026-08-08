@@ -38,7 +38,7 @@ The core graph engine deploys an `in_comp` topological boundary flag to separate
 
 To process logic without bloating the bare-metal kernel, the current semantic parser `monist-parser` is restricted to a minimal functional subset: propositional connectives, quantifiers, atomic relations, and basic single-variable comprehensions ($\left\{x|P(x)\right\}$), leveraging `deff` macros to expand complex constructs.
 
-#### Theoretical Syntactic Abstraction
+### 1.2. Theoretical Syntactic Abstraction
 
 To fully realize Hailperin's abstraction elimination theorems (1944, 2–6), the underlying architectural theory requires an extended interface capable of supporting circumflexed variable abstractions ($\hat{x}p$) corresponding to Hailperin's logic $L_2$. Under this theoretical model, converting these constructs into unique abstractionless transforms within the base logic $L_1$ would allow the parser to discard virtual class abstractions in favor of primitive quantification and membership relations via Theorem 1.1. Establishing this structural requirement ensures that any extended syntax must strictly reduce all derived mathematical theorems to flat topological matrices optimized for WebGPU execution.
 
@@ -487,7 +487,7 @@ Forster, Thomas. 2025a. "Scrapbook on Set Theory with a Universal Set." Availabl
 
 Forster, Thomas. 2025b. _T-weaking Typed $\Lambda$-terms: a Typing Scheme for $\Lambda$-Calculus that Respects the Stratification Constraints for Set Existence... Or Curry-Howard for NF_. Cambridge: University of Cambridge Department of Pure Mathematics and Mathematical Statistics.
 
-Forster, Thomas, Pawel Lewicki, and Joshua Vidrine. 2019. "Category Theory with Stratified Set Theory." Cambridge: University of Cambridge Department of Pure Mathematics and Mathematical Statistics.
+Forster, Thomas, Adam Lewicki, and Alice Vidrine. 2019. "Category Theory with Stratified Set Theory." Cambridge: University of Cambridge Department of Pure Mathematics and Mathematical Statistics.
 
 Hailperin, Theodore. 1944. "A Set of Axioms for Logic." _The Journal of Symbolic Logic_ 9, no. 1: 1–19.
 
