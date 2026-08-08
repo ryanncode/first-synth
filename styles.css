@@ -321,7 +321,7 @@ pre, code {
 /* Expand the right sidebar max width to ~300px on large screens */
 @media(min-width: 992px) {
   body .page-columns {
-    grid-template-columns: [screen-start] 1.5em [screen-start-inset] 5fr [page-start page-start-inset] 35px [body-start-outset] 35px [body-start] 1.5em [body-content-start] minmax(500px, calc(850px - 3em)) [body-content-end] 1.5em [body-end] 35px [body-end-outset] minmax(75px, 230px) [page-end-inset] 35px [page-end] 5fr [screen-end-inset] 1.5em [screen-end] !important;
+    grid-template-columns: [screen-start] 1.5em [screen-start-inset] 5fr [page-start page-start-inset] 35px [body-start-outset] 35px [body-start] 1.5em [body-content-start] minmax(550px, calc(950px - 3em)) [body-content-end] 1.5em [body-end] 35px [body-end-outset] minmax(75px, 230px) [page-end-inset] 35px [page-end] 5fr [screen-end-inset] 1.5em [screen-end] !important;
   }
 }
 
