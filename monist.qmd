@@ -7,8 +7,9 @@ title: "The Monist Engine"
 **The Hardware Layer.** The Monist Engine is a bare-metal, GPU-accelerated logic environment. By abandoning traditional hierarchical type-checking and contextual grammars, it compiles structural typestates directly into lock-free WebGPU Interaction Nets.
 :::
 
-:::{style="margin-left: 3rem; margin-bottom: 2rem;"}
+:::{.action-buttons style="margin-left: 3rem; margin-bottom: 2rem;"}
 <a href="https://github.com/ryanncode/monist" class="btn-primary" target="_blank">View GitHub Repository</a>
+<a href="console/index.html" class="btn-secondary">Launch Web Console</a>
 :::
 :::
 
@@ -18,7 +19,7 @@ Transitioning to geometric validation demands the eradication of abstract syntax
 
 The **Oracle Layer** (`monist-core`) acts as our CPU-bound geometry solver. It transforms raw mathematical expressions into pure topological matrices:
 
-- **Tarjan's SCC:** Before bounding logic, the system executes Tarjan's Strongly Connected Components algorithm. This efficiently flattens 0-weight semantic equality rings into representative concept vertices in a single pass, physically collapsing redundant structural cycles in system RAM.
+- **Kosaraju / Tarjan SCC:** Before bounding logic, the system executes Strongly Connected Components algorithms. This efficiently flattens 0-weight semantic equality rings into representative concept vertices in a single pass, physically collapsing redundant structural cycles in system RAM.
 - **Bellman-Ford & Karp's MCM Bounds:** The logic is treated as a spatial constraint problem. The solver assigns directed edges based on logical relations. Integrated with Karp's Minimum Cycle Mean, it mathematically proves that variables can populate the matrix without generating a negative-weight cycle, explicitly tracking path sequences for Extensionality Collisions. 
 
 ## 2. Variable Annihilation: The Compiler Layer
@@ -46,11 +47,16 @@ For enterprise applications processing massive streaming datasets, the Holograph
 By superposing complex data streams into hyperdimensional vector spaces, custom WGSL compute shaders perform pointwise subtraction to achieve Successive Interference Cancellation. Background noise and uncalibrated telemetry cancel out physically via destructive interference in $O(1)$ time, isolating structural anomalies and snapping them back to discrete variables for immediate geometric evaluation.
 
 :::{style="margin-top: 4rem; margin-bottom: 2rem; padding: 2rem; background: #fafafa; border: 1px solid #eaeaea; border-radius: 8px;"}
-### The Core Crates
-- [`crates/monist-parser`](https://github.com/ryanncode/monist/tree/main/crates/monist-parser): Parses raw text and ASCII constraints.
-- [`crates/monist-core`](https://github.com/ryanncode/monist/tree/main/crates/monist-core): The Oracle Layer, executing Tarjan SCC & Karp MCM constraints.
+### The Core Workspace Crates & Tools
+- [`crates/monist-parser`](https://github.com/ryanncode/monist/tree/main/crates/monist-parser): Parses raw text, ASCII constraints, and Unicode mathematical notations.
+- [`crates/monist-core`](https://github.com/ryanncode/monist/tree/main/crates/monist-core): The Oracle Layer, executing SCC 0-weight compression and Bellman-Ford / Karp MCM constraint bounds.
 - [`crates/monist-comb`](https://github.com/ryanncode/monist/tree/main/crates/monist-comb): The Interaction Net Backend, hosting the WebGPU (`wgpu`) WGSL compute shaders.
-- [`crates/monist-seq`](https://github.com/ryanncode/monist/tree/main/crates/monist-seq): Sequent calculus evaluation bridging structural rules.
+- [`crates/monist-category`](https://github.com/ryanncode/monist/tree/main/crates/monist-category): Categorical combinator structures and diagrammatic graph morphisms.
+- [`crates/monist-seq`](https://github.com/ryanncode/monist/tree/main/crates/monist-seq): Sequent calculus evaluation and Interactive Theorem Prover (ITP) engine.
 - [`crates/monist-psg`](https://github.com/ryanncode/monist/tree/main/crates/monist-psg): Phase Space Geometry and spatial boundary check limits.
-- [`crates/monist-verify`](https://github.com/ryanncode/monist/tree/main/crates/monist-verify): The validation gateway connecting to the formal proofs.
+- [`crates/monist-verify`](https://github.com/ryanncode/monist/tree/main/crates/monist-verify): The validation gateway connecting to the formal proofs and SMT export.
+- [`crates/monist-wasm`](https://github.com/ryanncode/monist/tree/main/crates/monist-wasm): WebAssembly bridge serializing interactive Infoview proof states.
+- [`crates/monist-python`](https://github.com/ryanncode/monist/tree/main/crates/monist-python): Zero-cost PyO3 bindings for Python ML pipelines and neuro-symbolic verification.
+- [`tools/monist-cli`](https://github.com/ryanncode/monist/tree/main/tools/monist-cli): Command-line interface with interactive REPL and visual diagnostic tracers.
+- [`tools/monist-console`](https://github.com/ryanncode/monist/tree/main/tools/monist-console): React WebAssembly console with tokenized Infoview and quick-tactic palette.
 :::
