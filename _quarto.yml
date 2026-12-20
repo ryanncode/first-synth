@@ -6,7 +6,6 @@ project:
     - "whitepaper.pdf"
     - "console/**"
     - "_headers"
-    - "_redirects"
 
 website:
   site-url: https://firstsynth.dev/
