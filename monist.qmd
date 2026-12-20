@@ -17,9 +17,9 @@ title: "The Monist Engine"
 
 Rather than imposing an infinite universe tower (`U0 : U1 : U2 ...`), the **Oracle Layer** (`monist-core`) translates parsed first-order set-theoretic formulas into weighted difference-constraint graphs under **strict conjunctive weak stratification**:
 
-- **3-Tier Solver ($O(V+E)$ Fast-Path + Certified Fallback):** Bidirectional equality/membership/Quine-pair graphs resolve in $O(V+E)$ via BFS potential assignment with LCA negative-cycle extraction; directed acyclic constraints use iterative **Tarjan 0-weight SCC** contraction + Kahn DAG shortest paths; general cyclic graphs fall back to checked `i64` **Bellman-Ford** paired with **Karp's Minimum Cycle Mean (MCM)** to detect Extensionality Collisions.
+- **3-Stage Solver ($O(V+E)$ Fast-Path + Certified Fallback):** Bidirectional equality/membership/Quine-pair graphs resolve in $O(V+E)$ via checked BFS potential assignment with LCA negative-cycle extraction; directed acyclic constraints use iterative **Tarjan zero-weight SCC** contraction + Kahn DAG shortest paths; general cyclic graphs fall back to checked `i64` **Bellman-Ford** paired with exact `i128` **Karp Minimum Cycle Mean (MCM)** bounds to detect Extensionality Collisions.
 - **Hybrid Universal Set (`V ∈ V`) & SC Bedrock:** Default mode pre-registers `V` outside comprehensions (`V in V` stratifies while undeclared `x in x` and all `{x | ...}` / `{V | V in V}` comprehensions remain strictly stratified); `--strict` enforces pure Quine NF with zero SC exemptions.
-- **Strict SMT-LIB v2 Export (`monist-core::smt`):** Every evaluation emits an S-expression SMT-LIB v2 witness (`:status sat|unsat`, `:stratification-witness`, `:negative-cycle`) independently certified in Lean 4 by `nf-sketches/parse-strat --ingest-smt`.
+- **Strict SMT-LIB v2 Export with Formula Spec-Parity (`monist-core::smt`):** Every evaluation emits an S-expression SMT-LIB v2 witness (`:status`, `:stratification-witness`, `:negative-cycle`, plus optional `:formula-source`, `:eval-mode`, and `:var-map`) independently re-parsed and certified in Lean 4 by `nf-sketches/parse-strat --ingest-smt`.
 
 ## 2. Variable Annihilation: The Compiler Layer (`monist-comb`)
 
@@ -27,7 +27,7 @@ Rather than imposing an infinite universe tower (`U0 : U1 : U2 ...`), the **Orac
 
 ## 3. Portable Lock-Free Atomics & Bare-Metal Physics
 
-Parallel GPU threads execute interaction-net rewrites in `reduce.wgsl` using portable `atomicExchange` and signed `atomic<i32>` free-list accounting (verified natively on both Linux/AMD Vulkan and macOS Apple Silicon Metal), paired with an isolated `cycle_gc` sweep pass and an automatic deterministic CPU fallback when running headless.
+Parallel GPU threads execute interaction-net rewrites in `reduce.wgsl` using portable `atomicExchange`, signed `atomic<i32>` free-list accounting, and explicit `slot_kind` wire-vs-node separation (verified natively on both Linux/AMD Vulkan and macOS Apple Silicon Metal), preserving auxiliary wires during 2-SIC commutation alongside an isolated `cycle_gc` sweep pass and an automatic deterministic CPU fallback. Open nets can be verified behaviorally through bounded-pole interactive realizability contracts (`monist-comb::realizability`), mirrored 1-to-1 in Lean 4 and feeding genuine convergence telemetry into `monist-seq`.
 
 When a paradoxical loop such as Russell's Paradox (`{x | ~(x in x)} in {x | ~(x in x)}`) is encountered, the Oracle Layer intercepts the negative-weight cycle ($\mu^* = -1.0$) before execution, halting safely at $K = 0$ safe iterations with an exact cycle trace.
 

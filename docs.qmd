@@ -24,13 +24,13 @@ Running on the CPU in Rust, the Oracle layer parses ASCII and Unicode first-orde
   2. Iterative **Tarjan 0-weight SCC** contraction + Kahn DAG shortest-path evaluation,
   3. Checked `i64` **Bellman-Ford** fallback paired with **Karp's Minimum Cycle Mean (MCM)** to compute bounded execution limits and isolate `Extensionality Collisions`.
 - **Hybrid Universal Set (`V ∈ V`) & SC Bedrock (`EvalConfig`)**: Default mode pre-registers the Universal Set constant `V` in the Strongly Cantorian bedrock strictly **outside comprehensions** (`V in V` stratifies, while undeclared `x in x` and all comprehension interiors `{x | ...}` / `{V | V in V}` remain strictly stratified). Strict pure Quine NF mode (`--strict` / `EvalConfig::strict()`) disables SC neutralization completely.
-- **Strict SMT-LIB v2 Witness Export (`monist-core::smt`)**: Exports S-expression SMT-LIB v2 blocks (`:status sat|unsat`, `:stratification-witness`, `:negative-cycle`) for independent certification in Lean 4. Standalone Rust outputs are advisory unless certified by Lean 4.
+- **Strict SMT-LIB v2 Witness Export & Spec-Parity (`monist-core::smt`)**: Exports S-expression SMT-LIB v2 blocks (`:status`, `:stratification-witness`, `:negative-cycle`, plus originating `:formula-source`, `:eval-mode`, and `:var-map` metadata) for independent re-parsing and certification in Lean 4. Standalone Rust outputs are advisory unless certified by Lean 4.
 
 ### The Interaction Net Backend (`monist-comb`)
 Executing on the GPU via WGPU compute shaders (`reduce.wgsl`, tested natively on Linux/AMD Vulkan and macOS Apple Silicon Metal) with an automatic deterministic CPU fallback when running headless:
 
 - **32-Bit Tagged Pointers**: Interaction net ports are bit-packed (**3-bit tag, 29-bit address/value**) for cross-platform compatibility across Vulkan, Metal, DX12, and WebGPU.
-- **Portable Lock-Free Atomics**: Uses portable `atomicExchange` and signed `atomic<i32>` free-list accounting (compatible with Metal MSL, Vulkan, DX12, and WebGPU) alongside an isolated `cycle_gc` sweep pass for disconnected self-loops.
+- **Portable Lock-Free Atomics & Bounded-Pole Realizability**: Uses portable `atomicExchange`, signed `atomic<i32>` free-list accounting, and explicit `slot_kind` wire-vs-node separation (compatible with Metal MSL, Vulkan, DX12, and WebGPU) with auxiliary-wire-preserving 2-SIC commutation, an isolated `cycle_gc` pass, and bounded-pole interactive realizability checks (`monist-comb::realizability`) feeding genuine convergence telemetry into `monist-seq`.
 - **Combinatory Compilation & Bounded Reduction**: Compiles stratified formulas into variable-free SKI/B/C/T combinators with scoped T-weaking and fuel-bounded `Susp` / `K`-iteration limits.
 
 ---
@@ -73,21 +73,21 @@ assert not oracle.evaluate("{Omega | Omega in Omega}").is_stratified
 
 ## 3. Formal Verification (`nf-sketches`)
 
-First Synthesis logic is backed by machine-checked soundness and completeness theorems in **Lean 4** (`v4.32.0-rc1`) with zero `sorry`, zero custom `axiom`, and zero `native_decide` in core verification modules.
+First Synthesis logic is backed by machine-checked soundness and completeness theorems in **zero-Mathlib Lean 4** (`v4.32.0-rc1`) with zero `sorry`, zero custom `axiom`, zero `native_decide`, zero `Classical.choice` in core certification proofs, and flat `Type 0`/`Prop` contracts verified at build time by `NfValidate.PrintAxioms`.
 
 ### Building the Lean 4 Packages
-Ensure `elan` is installed, clone the repository, and build each Lake package from its directory:
+Ensure `elan` is installed, clone the repository, and build each Lake package from its directory (no Mathlib download required):
 
 ```bash
 git clone https://github.com/ryanncode/nf-sketches.git
-cd nf-sketches/nf-validate && lake build
-cd ../untyped-comb && lake build
+cd nf-sketches/nf-validate && lake build NfValidate NfValidate.Statements NfValidate.PrintAxioms
+cd ../untyped-comb && lake build && lake env lean UntypedComb/DAGTests.lean
 cd ../seq-embed && lake build && lake exe seq-embed
 cd ../parse-strat && lake build && lake env lean Tests/test_suite.lean
 ```
 
 ### Cross-Language Differential Testing
-Pipe SMT-LIB v2 witnesses exported by `monist-cli` directly into Lean 4's `parse-strat --ingest-smt` S-expression verifier, or run the full automated differential, tamper, 24-formula, and 11-transcript ITP parity suite:
+Pipe SMT-LIB v2 witnesses exported by `monist-cli` directly into Lean 4's `parse-strat --ingest-smt` S-expression spec-parity verifier, or run the full automated differential, tamper-rejection (3 negative controls), 27-formula parity, and 12-transcript ITP suite:
 
 ```bash
 # Single-formula SMT-LIB v2 round-trip certification
