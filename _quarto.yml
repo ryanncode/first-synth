@@ -10,6 +10,7 @@ project:
 website:
   site-url: https://firstsynth.dev/
   title: "First Synthesis"
+  favicon: console/favicon.svg
   navbar:
     background: "#ffffff"
     foreground: "#000000"
