@@ -15,7 +15,7 @@ First Synthesis engineers mathematical boundaries for non-well-founded logic and
 # 1. Build monist-wasm + monist-console and sync into first-synth/console/
 bash ../monist/scripts/build_console.sh
 
-# 2. Render the complete static site (including console/, _headers, _redirects, whitepaper.pdf)
+# 2. Render the complete static site (including console/, _headers, whitepaper.pdf)
 quarto render
 
 # 3. Smoke-test locally before uploading

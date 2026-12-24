@@ -23,25 +23,27 @@ When Monist evaluates a formula or example graph, `monist-core::smt` exports a s
 The S-expression ingest pipeline in [`ParseStrat/SmtIngest.lean`](https://github.com/ryanncode/nf-sketches/blob/main/parse-strat/ParseStrat/SmtIngest.lean) certifies Rust's witnesses directly against the verified `NfValidate` checkers:
 
 ```lean
--- Kernel-decidable certification in NfValidate.lean:
+-- Total kernel-decidable certification in NfValidate.lean:
 def checkStratCertified (cfg : EvalConfig) (f : Formula) : StratCert :=
-  let edges := buildEdges (extractConstraintsWithSC cfg false 0 f)
-  match evaluateFormulaWithConfig cfg f with
+  let constraints := extractConstraintsWithSC cfg false 0 f
+  let edges := buildEdges constraints
+  let vars := getFormulaVars f
+  match evaluateClausePartitioned vars constraints with
   | StratificationResult.success w =>
       if verifyWitness w edges then StratCert.valid w
-      else StratCert.uncertified "solver witness failed verifyWitness"
-  | StratificationResult.failure _ cyc =>
-      if verifyNegativeCycle cyc edges then StratCert.invalid cyc
-      else StratCert.uncertified "solver cycle failed verifyNegativeCycle"
+      else solveBellmanFordFallback edges
+  | StratificationResult.failure _ cycEdges =>
+      if verifyNegativeCycle cycEdges edges then StratCert.invalid cycEdges
+      else solveBellmanFordFallback edges
 ```
 
-Because `verifyWitness` and `verifyNegativeCycle` are pure structurally recursive functions, Lean's kernel reduces them directly via `by decide` (with zero `native_decide`).
+Because `verifyWitness`, `verifyNegativeCycle`, and `solveBellmanFordFallback` are pure structurally recursive functions with zero axioms, every formula resolves to either a certified satisfying witness (`StratCert.valid`) or a certified negative-weight cycle (`StratCert.invalid`) with no uncertified fallback branch, and Lean's kernel reduces them directly via `by decide` (with zero `native_decide`).
 
 ## 3. Machine-Checked Proofs & Core Packages
 
-All four verification packages build cleanly under Lean `v4.32.0-rc1` with **zero Mathlib dependencies**, **zero `sorry`**, **zero custom `axiom`**, and **zero `native_decide`**. An elaboration-time audit gate (`NfValidate.PrintAxioms`) checks 30 core declarations on every build, confirming zero-axiom executable checkers, `Classical.choice`-free core soundness and finite-list pigeonhole proofs, and flat `Type 0`/`Prop` signatures with zero universe polymorphism:
+All four verification packages build cleanly under Lean `v4.32.0-rc1` with **zero Mathlib dependencies**, **zero `sorry`**, **zero custom `axiom`**, and **zero `native_decide`**. An elaboration-time audit gate (`NfValidate.PrintAxioms`) checks 36 core declarations on every build, confirming zero-axiom executable checkers and total fallback solver, `Classical.choice`-free core soundness, total-certification, and finite-list pigeonhole proofs, and flat `Type 0`/`Prop` signatures with zero universe polymorphism:
 
-- **[`nf-validate`](https://github.com/ryanncode/nf-sketches/tree/main/nf-validate):** Implements strict conjunctive weak stratification, `EvalConfig` (default SC-Bedrock `V` outside comprehensions + `EvalConfig.strict` pure Quine NF), and the three-stage $O(V+E)$ / Tarjan-DAG / Bellman-Ford solver. [`StratificationSoundness.lean`](https://github.com/ryanncode/nf-sketches/blob/main/nf-validate/NfValidate/StratificationSoundness.lean) proves both **soundness** and **completeness** via telescoping cycle sums ([`TelescopingSum.lean`](https://github.com/ryanncode/nf-sketches/blob/main/nf-validate/NfValidate/TelescopingSum.lean)), constructive finite-list pigeonhole ([`NegativeCycleExtraction.lean`](https://github.com/ryanncode/nf-sketches/blob/main/nf-validate/NfValidate/NegativeCycleExtraction.lean)), and graph semantics ([`GraphSemantics.lean`](https://github.com/ryanncode/nf-sketches/blob/main/nf-validate/NfValidate/GraphSemantics.lean)).
+- **[`nf-validate`](https://github.com/ryanncode/nf-sketches/tree/main/nf-validate):** Implements strict conjunctive weak stratification, `EvalConfig` (default SC-Bedrock `V` outside comprehensions + `EvalConfig.strict` pure Quine NF), and the three-stage $O(V+E)$ / Tarjan-DAG / total Bellman-Ford solver. [`StratificationSoundness.lean`](https://github.com/ryanncode/nf-sketches/blob/main/nf-validate/NfValidate/StratificationSoundness.lean) and [`TotalCertification.lean`](https://github.com/ryanncode/nf-sketches/blob/main/nf-validate/NfValidate/TotalCertification.lean) prove **soundness**, **completeness**, and **total decidable certification** via telescoping cycle sums ([`TelescopingSum.lean`](https://github.com/ryanncode/nf-sketches/blob/main/nf-validate/NfValidate/TelescopingSum.lean)), constructive finite-list pigeonhole ([`NegativeCycleExtraction.lean`](https://github.com/ryanncode/nf-sketches/blob/main/nf-validate/NfValidate/NegativeCycleExtraction.lean)), and graph semantics ([`GraphSemantics.lean`](https://github.com/ryanncode/nf-sketches/blob/main/nf-validate/NfValidate/GraphSemantics.lean)).
 - **[`parse-strat`](https://github.com/ryanncode/nf-sketches/tree/main/parse-strat):** Houses the unified ASCII + Unicode recursive-descent parser, the sound 20-tactic Interactive Theorem Prover REPL (1-to-1 parity with `monist-cli` and `monist-wasm`), and the certified SMT-LIB v2 spec-parity auditor (`--ingest-smt`, `--eval`, `--eval-strict`).
 - **[`seq-embed`](https://github.com/ryanncode/nf-sketches/tree/main/seq-embed):** Formalizes Gentzen's Sequent Calculus for NF with right-sequent axioms (`extensionality`, `compR` gated by kernel-checked `verifyWitness` and freshness), premise-taking `compL`, propositional cut reductions, and Crabbé Extensionality Collision diagnostics.
-- **[`untyped-comb`](https://github.com/ryanncode/nf-sketches/tree/main/untyped-comb):** Core bounded SKI/T/U term reduction, fuel-enforced `lazy_thunk`, hash-consed DAG + cyclic fixpoint graphs, Tarjan SCC isolation, Knaster-Tarski `verifySCStability`, exact integer/rational Karp MCM bounds (`UntypedComb.MCM`), and constructive bounded-pole interactive realizability contracts (`UntypedComb.Realizability`). Exploratory categorical (`Categorical.lean`) and physics/agent modules remain clearly separated as experimental interface sketches.
+- **[`untyped-comb`](https://github.com/ryanncode/nf-sketches/tree/main/untyped-comb):** Core bounded SKI/T/U term reduction with bracket abstraction, fuel-enforced `lazy_thunk`, hash-consed DAGs with multi-node disconnected cycle reclamation, iterative Tarjan SCC isolation, verified Knaster-Tarski `verifySCStability` lattice laws, a law-bearing `InteractionMonoid`, SCC-scoped exact integer/rational Karp MCM bounds (`UntypedComb.MCM`), and constructive bounded-pole interactive realizability contracts (`UntypedComb.Realizability`). Exploratory categorical (`Categorical.lean`) and early physics/agent models remain clearly separated as experimental interface sketches.
