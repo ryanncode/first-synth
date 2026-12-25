@@ -23,7 +23,7 @@ Running on the CPU in Rust, the Oracle layer parses ASCII and Unicode first-orde
   1. $O(V+E)$ BFS potential solver with LCA negative-cycle extraction for bidirectional equality/membership/Quine-pair graphs,
   2. Iterative **Tarjan 0-weight SCC** contraction + Kahn DAG shortest-path evaluation,
   3. Checked `i64` **Bellman-Ford** fallback paired with SCC-scoped exact `i128` **Karp's Minimum Cycle Mean (MCM)** (capped at 512 vertices per SCC by default) to compute bounded execution limits and isolate `Extensionality Collisions`.
-- **Hybrid Universal Set (`V ∈ V`) & SC Bedrock (`EvalConfig`)**: Default mode pre-registers the Universal Set constant `V` in the Strongly Cantorian bedrock strictly **outside comprehensions** (`V in V` stratifies, while undeclared `x in x` and all comprehension interiors `{x | ...}` / `{V | V in V}` remain strictly stratified). Strict pure Quine NF mode (`--strict` / `EvalConfig::strict()`) disables SC neutralization completely.
+- **3-Way Evaluation Policy (`EvalConfig`)**: Pure NF (`default`) desugars free occurrences of verified closed definable constants (`V`, `Empty`) into fresh occurrence vertices (`V#0 ∈ V#1`) while preserving every membership edge and rejecting bound self-membership (`{V | V ∈ V}`), Russell's Paradox, and the global singleton map on `V`. Strict mode (`--strict` / `EvalConfig::strict()`) disables all desugaring, and opt-in Counting mode (`--counting` / `EvalConfig::counting()`) adds genuinely Strongly Cantorian domains (`N` under Rosser's Axiom of Counting) while explicitly rejecting `V` per Specker's theorem.
 - **Strict SMT-LIB v2 Witness Export & Spec-Parity (`monist-core::smt`)**: Exports S-expression SMT-LIB v2 blocks (`:status`, `:stratification-witness`, `:negative-cycle`, plus originating `:formula-source`, `:eval-mode`, and `:var-map` metadata) for independent re-parsing and certification in Lean 4. Standalone Rust outputs are advisory unless certified by Lean 4.
 
 ### The Interaction Net Backend (`monist-comb`)
@@ -46,7 +46,12 @@ pytest crates/monist-python/tests/test_eval.py
 
 ### Quickstart
 ```python
-from monist_python import Engine, evaluate_formula, evaluate_formula_strict
+from monist_python import (
+    Engine,
+    evaluate_formula,
+    evaluate_formula_strict,
+    evaluate_formula_counting,
+)
 
 # Evaluate a stratified identity
 res1 = evaluate_formula("forall x . x = x")
@@ -59,21 +64,22 @@ print(res2.is_stratified)  # False
 print(res2.mcm)            # -1.0
 print(":status unsat" in res2.smt_witness)  # True
 
-# Default SC-Bedrock vs strict pure NF
+# Pure NF closed constants vs. raw strict syntax vs. Axiom of Counting
 assert evaluate_formula("V in V").is_stratified
 assert not evaluate_formula_strict("V in V").is_stratified
+assert evaluate_formula_counting("{n | n in N /\\ n in A /\\ {n} in B /\\ A = B}").is_stratified
 
-# Configurable Strongly Cantorian Engine
-oracle = Engine(enable_sc_bedrock=True, sc_constants=["V", "Omega"])
+# Configurable Strongly Cantorian Engine (rejects "V" per Specker's theorem)
+oracle = Engine(stcan_domains=["N"], stcan_vars=["Omega"])
 assert oracle.evaluate("Omega in Omega").is_stratified
-assert not oracle.evaluate("{Omega | Omega in Omega}").is_stratified
+assert not oracle.evaluate("{V | V in V}").is_stratified
 ```
 
 ---
 
 ## 3. Formal Verification (`nf-sketches`)
 
-First Synthesis logic is backed by total machine-checked soundness and completeness theorems (`certified_stratification_total`, with no uncertified fallback branch) in **zero-Mathlib Lean 4** (`v4.32.0-rc1`) with zero `sorry`, zero custom `axiom`, zero `native_decide`, zero `Classical.choice` in core certification proofs, and flat `Type 0`/`Prop` contracts verified across 36 declarations at build time by `NfValidate.PrintAxioms`.
+First Synthesis logic is backed by total machine-checked soundness, completeness, and closed-constant conservativity theorems (`certified_stratification_total`, `closedConstants_conservative`) in **zero-Mathlib Lean 4** (`v4.32.0-rc1`) with zero `sorry`, zero custom `axiom`, zero `native_decide`, zero `Classical.choice` in core certification and conservativity proofs, and flat `Type 0`/`Prop` contracts verified across 47 declarations at build time by `NfValidate.PrintAxioms`.
 
 ### Building the Lean 4 Packages
 Ensure `elan` is installed, clone the repository, and build each Lake package from its directory (no Mathlib download required):
@@ -87,7 +93,7 @@ cd ../parse-strat && lake build && lake env lean Tests/test_suite.lean
 ```
 
 ### Cross-Language Differential Testing
-Pipe SMT-LIB v2 witnesses exported by `monist-cli` directly into Lean 4's `parse-strat --ingest-smt` S-expression spec-parity verifier, or run the full automated differential, tamper-rejection (3 negative controls), 27-formula parity, and 12-transcript ITP suite:
+Pipe SMT-LIB v2 witnesses exported by `monist-cli` directly into Lean 4's `parse-strat --ingest-smt` S-expression spec-parity verifier, or run the full automated differential, tamper-rejection (3 negative controls), 35-formula parity, and 14-check ITP suite:
 
 ```bash
 # Single-formula SMT-LIB v2 round-trip certification
@@ -106,21 +112,22 @@ bash monist/scripts/run_differential_tests.sh
 Evaluate formulas directly or launch the 20-tactic Interactive Theorem Prover (ITP) REPL (1-to-1 parity with `nf-sketches/parse-strat`):
 
 ```bash
-# Single-formula evaluation (default SC-Bedrock vs --strict pure Quine NF)
+# Single-formula evaluation (Pure NF default vs --strict raw syntax vs --counting Axiom of Counting)
 cargo run -p monist-cli -- eval "V in V"
 cargo run -p monist-cli -- eval --strict "V in V"
+cargo run -p monist-cli -- eval --counting "{n | n in N /\ n in A /\ {n} in B /\ A = B}"
 cargo run -p monist-cli -- eval "{x | ~(x in x)} in {x | ~(x in x)}"
 
 # Launch the 20-tactic interactive REPL
 cargo run -p monist-cli -- repl
 ```
 
-Inside the REPL, run `step <formula>` for a node/edge geometric trace, `eval_strict <formula>` for pure NF checking, or prove theorems with `intro`, `exact`, `apply`, `split`, `left`, `right`, `destruct`, `rw`, `refl`, `simp`, `have`, `cut`, `focus_hyp`, `defer`, `stratify`, `elevate`, `collapse_loop`, `sc_cut`, `schonfinkel`, and `qed`.
+Inside the REPL, run `step <formula>` for a node/edge geometric trace, `eval_strict <formula>` for raw syntactic checking, `eval_counting <formula>` for NF + Axiom of Counting, or prove theorems with `intro`, `exact`, `apply`, `split`, `left`, `right`, `destruct`, `rw`, `refl`, `simp`, `have`, `cut`, `focus_hyp`, `defer`, `stratify`, `elevate`, `collapse_loop`, `sc_cut`, `schonfinkel`, and `qed`.
 
 ### The WebAssembly Console
 The [Interactive Console](console/index.html) compiles `monist-wasm` directly into the browser with:
 
-- **Automated Bounds Checker**: Live **ReactFlow** constraint-graph topology view (highlighting negative-weight cycles in red), real `SC-Bedrock (V ∈ V)` / custom SC constants / `Trace Tarjan / Karp` toggles, certified SMT-LIB v2 output, and automatically verified Tactical Challenges 1–5.
+- **Automated Bounds Checker**: Live **ReactFlow** constraint-graph topology view (highlighting negative-weight cycles in red), toggles for `Closed Constants (V, Empty — Pure NF)`, `Axiom of Counting (N stCan)` with live Specker's theorem enforcement, and `Trace Tarjan / Karp`, explicit raw-vs-desugared verdicts, certified SMT-LIB v2 output, and automatically verified Tactical Challenges 1–5.
 - **Interactive Prover REPL**: Full 20-tactic ITP Infoview with clickable multi-goal tabs, single-source WASM `help`, automatic browser `localStorage` session persistence + JSON Save/Load, 7 verified 1-click starter proofs, and 4 interactive guided tutorials.
 
 ---

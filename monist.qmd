@@ -18,7 +18,7 @@ title: "The Monist Engine"
 Rather than imposing an infinite universe tower (`U0 : U1 : U2 ...`), the **Oracle Layer** (`monist-core`) translates parsed first-order set-theoretic formulas into weighted difference-constraint graphs under **strict conjunctive weak stratification**:
 
 - **3-Stage Per-Scope Solver ($O(V+E)$ Fast-Path + Certified Fallback):** Quantifier scopes are evaluated independently; bidirectional equality/membership/Quine-pair graphs resolve in $O(V+E)$ via checked BFS potential assignment with LCA negative-cycle extraction; directed acyclic constraints use iterative **Tarjan zero-weight SCC** contraction + Kahn DAG shortest paths; general cyclic graphs fall back to checked `i64` **Bellman-Ford** paired with SCC-scoped exact `i128` **Karp Minimum Cycle Mean (MCM)** bounds (capped at 512 vertices per SCC by default) to detect Extensionality Collisions.
-- **Hybrid Universal Set (`V ∈ V`) & SC Bedrock:** Default mode pre-registers `V` outside comprehensions (`V in V` stratifies while undeclared `x in x` and all `{x | ...}` / `{V | V in V}` comprehensions remain strictly stratified); `--strict` enforces pure Quine NF with zero SC exemptions.
+- **Closed Definable Constants & Strongly Cantorian Domains (`EvalConfig`):** Pure NF (`default`) evaluates free occurrences of verified closed constants (`V`, `Empty`) conservatively via occurrence-polymorphic desugaring (`V#0 ∈ V#1`, keeping every membership edge intact while strictly rejecting `{V | V ∈ V}`, `{x | ~(x ∈ x)}`, and the global singleton map on `V`); `--strict` checks raw syntax with zero desugaring, and `--counting` enables genuinely Strongly Cantorian domains (`N` under Rosser's Axiom of Counting) while rejecting `V` per Specker's theorem.
 - **Strict SMT-LIB v2 Export with Formula Spec-Parity (`monist-core::smt`):** Every evaluation emits an S-expression SMT-LIB v2 witness (`:status`, `:stratification-witness`, `:negative-cycle`, plus optional `:formula-source`, `:eval-mode`, and `:var-map`) independently re-parsed and certified in Lean 4 by `nf-sketches/parse-strat --ingest-smt`.
 
 ## 2. Variable Annihilation: The Compiler Layer (`monist-comb`)
@@ -50,8 +50,8 @@ The workspace also includes WGPU-accelerated Vector Symbolic Architecture (10,00
 - [`crates/monist-seq`](https://github.com/ryanncode/monist/tree/main/crates/monist-seq): Sound 20-tactic Interactive Theorem Prover (`ReplSession`) engine.
 - [`crates/monist-comb`](https://github.com/ryanncode/monist/tree/main/crates/monist-comb): Combinator compiler, CPU bounded reducer, 32-bit `GNet`, and portable WGPU compute backend (`reduce.wgsl`) + CPU fallback.
 - [`crates/monist-wasm`](https://github.com/ryanncode/monist/tree/main/crates/monist-wasm) & [`tools/monist-console`](https://github.com/ryanncode/monist/tree/main/tools/monist-console): WebAssembly bridge and React + ReactFlow interactive console.
-- [`crates/monist-python`](https://github.com/ryanncode/monist/tree/main/crates/monist-python): PyO3 bindings (`Engine`, `evaluate_formula`, `evaluate_formula_strict`) for Python workflows.
-- [`tools/monist-cli`](https://github.com/ryanncode/monist/tree/main/tools/monist-cli): Command-line evaluator (`eval`, `verify`, `export-smt`, `--strict`) and 20-tactic REPL.
+- [`crates/monist-python`](https://github.com/ryanncode/monist/tree/main/crates/monist-python): PyO3 bindings (`Engine`, `evaluate_formula`, `evaluate_formula_strict`, `evaluate_formula_counting`) for Python workflows.
+- [`tools/monist-cli`](https://github.com/ryanncode/monist/tree/main/tools/monist-cli): Command-line evaluator (`eval`, `verify`, `export-smt`, `--strict`, `--counting`) and 20-tactic REPL.
 
 ### Experimental / Quarantined Prototype Crates
 - [`crates/monist-verify`](https://github.com/ryanncode/monist/tree/main/crates/monist-verify): Safe `StabilizedArena<T: Zeroable + Copy>` and `IntrinsicTracker` memory-model logging prototypes.
