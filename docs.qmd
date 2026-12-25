@@ -93,7 +93,7 @@ cd ../parse-strat && lake build && lake env lean Tests/test_suite.lean
 ```
 
 ### Cross-Language Differential Testing
-Pipe SMT-LIB v2 witnesses exported by `monist-cli` directly into Lean 4's `parse-strat --ingest-smt` S-expression spec-parity verifier, or run the full automated differential, tamper-rejection (3 negative controls), 35-formula parity, and 14-check ITP suite:
+Pipe SMT-LIB v2 witnesses exported by `monist-cli` directly into Lean 4's `parse-strat --ingest-smt` S-expression spec-parity verifier, or run the full automated differential, tamper-rejection (3 negative controls), 45-formula parity, and 14-check ITP suite:
 
 ```bash
 # Single-formula SMT-LIB v2 round-trip certification
